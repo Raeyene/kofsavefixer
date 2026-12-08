@@ -52,18 +52,20 @@ try {
     if ($Page -eq 0) { $Page = $pageCount }
     if ($Page -lt 1 -or $Page -gt $pageCount) { throw "-Page must be between 1 and $pageCount." }
 
-    # AP of each page (24-bit little-endian at page offset 0x5E) - informational only
+    # AP of each page (32-bit little-endian at page offset 0x5E) - informational only
     $apValues = @(for ($i = 0; $i -lt $pageCount; $i++) {
-        $o = $HEADER_SIZE + $i * $PAGE_SIZE + 0x5E
-        [int]($bytes[$o] + ($bytes[$o + 1] -shl 8) + ($bytes[$o + 2] -shl 16))
+        [long][BitConverter]::ToUInt32($bytes, $HEADER_SIZE + $i * $PAGE_SIZE + 0x5E)
     })
     if ($pageCount -ge 32) {
         Write-Host "Save is full: $pageCount pages (8 KB limit). This is what locks the game." -ForegroundColor Yellow
     }
-    $maxAp = ($apValues | Measure-Object -Maximum).Maximum
+    $maxAp = [long]0
+    $maxPage = 1
+    for ($i = 0; $i -lt $pageCount; $i++) {
+        if ($apValues[$i] -gt $maxAp) { $maxAp = $apValues[$i]; $maxPage = $i + 1 }
+    }
     $chosenAp = $apValues[$Page - 1]
     if ($chosenAp -lt $maxAp) {
-        $maxPage = [Array]::IndexOf($apValues, [int]$maxAp) + 1
         Write-Host "Note: page $maxPage has a higher AP ($maxAp) than the kept page ($chosenAp)." -ForegroundColor Yellow
         Write-Host "      If the game does not load the expected progress, restore the backup and use -Page $maxPage." -ForegroundColor Yellow
     }
@@ -90,7 +92,7 @@ try {
     $target = if ($SeparateOutput) { Join-Path $folder "${name}_repaired$ext" } else { $Path }
     [System.IO.File]::WriteAllBytes($target, $repaired)
 
-    $ap = $repaired[$HEADER_SIZE + 0x5E] + ($repaired[$HEADER_SIZE + 0x5F] -shl 8) + ($repaired[$HEADER_SIZE + 0x60] -shl 16)
+    $ap = [BitConverter]::ToUInt32($repaired, $HEADER_SIZE + 0x5E)
     Write-Host "Repaired: $($bytes.Length) -> $($repaired.Length) bytes (kept page $Page of $pageCount; AP read: $ap)." -ForegroundColor Green
     Write-Host "Output file: $target"
 }
