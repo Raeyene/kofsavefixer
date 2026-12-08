@@ -20,7 +20,7 @@ A backup named `<save>.backup_<date>_<time>.flash` is created next to your save 
 
 ## Tips
 
-- Run it **before** the save reaches 32 pages (for example every 5 saves) to avoid the lock-up entirely.
+- Run it **before** the save reaches 32 pages (for example every 5 to 10 saves) to avoid the lock-up entirely.
 - Run it only with the emulator closed, so it does not overwrite the repaired file.
 
 ## Options (command line, optional)
